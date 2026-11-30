@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solitario Táctico - Asistente de Cartas</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: #1b4332;
+      color: #f8fafc;
+      margin: 0;
+      padding: 18px;
+    }
+    .contenedor {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+      color: #fef3c7;
+    }
+    .stats {
+      display: flex;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .mesa {
+      background: #2d6a4f;
+      border: 2px solid #52b788;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+    .fila-superior {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .zona-mazo {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .zona-metas {
+      display: flex;
+      gap: 8px;
+    }
+    .hueco-meta {
+      width: 58px;
+      height: 82px;
+      border-radius: 8px;
+      border: 2px dashed rgba(255, 255, 255, 0.45);
+      background: rgba(0, 0, 0, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .columnas {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .columna {
+      min-height: 195px;
+      background: rgba(0, 0, 0, 0.14);
+      border-radius: 10px;
+      padding: 8px 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .columna.destino-sugerido {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.14);
+    }
+    .col-titulo {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #d8f3dc;
+      margin-bottom: 6px;
+    }
+    .carta {
+      background: #fffdf7;
+      color: #1e293b;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 8px;
+      margin-bottom: 6px;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      transition: transform 0.12s;
+    }
+    .carta:hover { transform: translateY(-2px); }
+    .carta.roja { color: #c9184a; }
+    .carta.negra { color: #1e293b; }
+    .carta.boca-abajo {
+      background: repeating-linear-gradient(
+        45deg,
+        #1d4ed8,
+        #1d4ed8 6px,
+        #1e40af 6px,
+        #1e40af 12px
+      );
+      color: #dbeafe;
+      border-color: #93c5fd;
+      justify-content: center;
+    }
+    .carta.seleccionada {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.55);
+    }
+    .carta.sugerida {
+      border-color: #facc15;
+      background: #fef9c3;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.6);
+    }
+    .controles-rapidos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    input, select, button {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 13px;
+    }
+    input, select {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    button {
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sug { background: #facc15; color: #422006; }
+    .btn-accion { background: #38bdf8; color: #082f49; }
+    .btn-neutral { background: #e2e8f0; color: #1e293b; }
+    .panel-4 {
+      display: grid;
+      gap: 11px;
+    }
+    .caja {
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    .caja.sug-box {
+      background: #fefce8;
+      border-left: 5px solid #eab308;
+    }
+    .caja h2 {
+      margin: 0 0 5px 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      color: #1b4332;
+      letter-spacing: 0.4px;
+    }
+    .caja p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .error-box {
+      background: #fee2e2;
+      border: 2px solid #dc2626;
+      color: #991b1b;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 10px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <header>
+      <h1>♠ Solitario Táctico</h1>
+      <div class="stats">
+        <span class="pill">Movimientos: <span id="movCount">0</span></span>
+        <span class="pill">Cartas en meta: <span id="metaCount">0</span>/8</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- IZQUIERDA: MESA DE CARTAS -->
+      <div class="mesa">
+        <div class="fila-superior">
+          <div class="zona-mazo">
+            <button class="btn-neutral" onclick="robarCarta()">🃏 Robar mazo (<span id="mazoRestante">5</span>)</button>
+            <div id="cartaRobadaBox" class="pill">Descarte: —</div>
+          </div>
+          <div class="zona-metas" id="metas"></div>
+        </div>
+
+        <div class="columnas" id="columnas"></div>
+
+        <div class="controles-rapidos">
+          <button class="btn-sug" onclick="calcularSugerencia()">💡 Sugerencia</button>
+          <button class="btn-accion" onclick="aplicarSugerencia()">✅ Aplicar sugerencia</button>
+          <button class="btn-neutral" onclick="reiniciarSolitario()">Reiniciar mano</button>
+        </div>
+
+        <div class="controles-rapidos">
+          <input id="inputOrigen" type="text" placeholder="Col origen (1-4)" style="width: 115px;" />
+          <input id="inputDestino" type="text" placeholder="Col destino (1-4)" style="width: 120px;" />
+          <button class="btn-accion" onclick="moverDesdeInputs()">Mover carta</button>
+        </div>
+
+        <div class="controles-rapidos">
+          <label for="reglaSolitario" style="font-size: 12.5px; font-weight: 700;">Estrategia:</label>
+          <select id="reglaSolitario" onchange="calcularSugerencia()">
+            <option value="secuencia">1. Armar secuencia alternada (color distinto, -1 valor)</option>
+            <option value="meta">2. Subir carta siguiente a la pila final (mismo palo, +1 valor)</option>
+          </select>
+        </div>
+
+        <div id="errorBox" class="error-box"></div>
+      </div>
+
+      <!-- DERECHA: LAS 4 PARTES OBLIGATORIAS EN PANTALLA -->
+      <div class="panel-4">
+        <div class="caja">
+          <h2>1. Entrada</h2>
+          <p id="txtEntrada">Mano inicial repartida en 4 columnas con cartas visibles.</p>
+        </div>
+
+        <div class="caja sug-box">
+          <h2>2. Sugerencia</h2>
+          <p id="txtSugerencia">Calculando sugerencia...</p>
+        </div>
+
+        <div class="caja">
+          <h2>3. Por qué</h2>
+          <p id="txtPorQue">Revisa valores, colores alternados y pilas finales.</p>
+        </div>
+
+        <div class="caja">
+          <h2>4. Límite y quién decide</h2>
+          <p>
+            <strong>Límite:</strong> Solo evalúa las cartas visibles y la regla actual; no conoce el orden oculto del mazo ni garantiza ganar toda la partida.<br />
+            <strong>Quién decide:</strong> Tú decides si aceptas la sugerencia, mueves otra carta, robas del mazo o reinicias.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Valores del 1 al 8 para jugar partidas rápidas y claras
+    const palos = [
+      { sim: "♥", color: "roja" },
+      { sim: "♦", color: "roja" },
+      { sim: "♠", color: "negra" },
+      { sim: "♣", color: "negra" }
+    ];
+
+    let cols = [];
+    let mazo = [];
+    let descarte = null;
+    let metas = { "♥": 0, "♦": 0, "♠": 0, "♣": 0 };
+    let movimientos = 0;
+    let colSeleccionada = null;
+    let sugerenciaActual = null;
+    let ultimaEntrada = "Mano inicial repartida en 4 columnas";
+
+    function crearCarta(valor, paloObj, visible = true) {
+      return { valor, palo: paloObj.sim, color: paloObj.color, visible };
+    }
+
+    function etiquetaCarta(c) {
+      const nombres = { 1: "A", 8: "8" };
+      return `${nombres[c.valor] || c.valor}${c.palo}`;
+    }
+
+    function reiniciarSolitario() {
+      limpiarError();
+      cols = [
+        [crearCarta(7, palos[0], true), crearCarta(6, palos[2], true)],
+        [crearCarta(8, palos[2], true)],
+        [crearCarta(5, palos[1], true), crearCarta(2, palos[0], true)],
+        [crearCarta(1, palos[0], true), crearCarta(4, palos[3], true)]
+      ];
+      mazo = [
+        crearCarta(3, palos[2], true),
+        crearCarta(2, palos[3], true),
+        crearCarta(6, palos[1], true),
+        crearCarta(7, palos[3], true),
+        crearCarta(5, palos[2], true)
+      ];
+      descarte = null;
+      metas = { "♥": 0, "♦": 0, "♠": 0, "♣": 0 };
+      movimientos = 0;
+      colSeleccionada = null;
+      ultimaEntrada = "Mano reiniciada con 4 columnas y 5 cartas en el mazo";
+      calcularSugerencia();
+    }
+
+    function mostrarError(msg) {
+      const box = document.getElementById("errorBox");
+      box.style.display = "block";
+      box.textContent = msg;
+      document.getElementById("txtSugerencia").textContent = "Sin sugerencia por entrada inválida.";
+    }
+
+    function limpiarError() {
+      const box = document.getElementById("errorBox");
+      box.style.display = "none";
+      box.textContent = "";
+    }
+
+    function puedeApilarEnColumna(cartaMovida, colDestino) {
+      if (colDestino.length === 0) return cartaMovida.valor === 8;
+      const tope = colDestino[colDestino.length - 1];
+      return tope.color !== cartaMovida.color && tope.valor === cartaMovida.valor + 1;
+    }
+
+    function puedeSubirAMeta(carta) {
+      return metas[carta.palo] + 1 === carta.valor;
+    }
+
+    function calcularSugerencia() {
+      limpiarError();
+      const regla = document.getElementById("reglaSolitario").value;
+      sugerenciaActual = null;
+
+      if (regla === "meta") {
+        // Buscar carta superior de columna o descarte que pueda subir a meta
+        if (descarte && puedeSubirAMeta(descarte)) {
+          sugerenciaActual = {
+            tipo: "meta_descarte",
+            carta: descarte,
+            texto: `Sube ${etiquetaCarta(descarte)} (desde descarte) a la pila final de ${descarte.palo}.`,
+            motivo: `La pila final de ${descarte.palo} está en ${metas[descarte.palo]} y ${etiquetaCarta(descarte)} es la siguiente carta exacta en orden ascendente.`
+          };
+        } else {
+          for (let i = 0; i < cols.length; i++) {
+            if (cols[i].length > 0) {
+              const top = cols[i][cols[i].length - 1];
+              if (puedeSubirAMeta(top)) {
+                sugerenciaActual = {
+                  tipo: "meta_col",
+                  origen: i,
+                  carta: top,
+                  texto: `Sube ${etiquetaCarta(top)} de la columna ${i + 1} a su pila final (${top.palo}).`,
+                  motivo: `La pila de ${top.palo} lleva ${metas[top.palo]} y ${etiquetaCarta(top)} avanza la secuencia final.`
+                };
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      if (!sugerenciaActual) {
+        // Buscar movimiento alternado entre columnas
+        for (let i = 0; i < cols.length; i++) {
+          if (cols[i].length === 0) continue;
+          const carta = cols[i][cols[i].length - 1];
+          for (let j = 0; j < cols.length; j++) {
+            if (i === j) continue;
+            if (puedeApilarEnColumna(carta, cols[j])) {
+              const destDesc = cols[j].length > 0 ? etiquetaCarta(cols[j][cols[j].length - 1]) : "columna vacía (con 8)";
+              sugerenciaActual = {
+                tipo: "mover_col",
+                origen: i,
+                destino: j,
+                carta,
+                texto: `Mueve ${etiquetaCarta(carta)} de la columna ${i + 1} a la columna ${j + 1} (${destDesc}).`,
+                motivo: `La carta ${etiquetaCarta(carta)} tiene color distinto a ${destDesc} y su valor es 1 menor, formando una secuencia válida.`
+              };
+              break;
+            }
+          }
+          if (sugerenciaActual) break;
+        }
+      }
+
+      if (!sugerenciaActual && mazo.length > 0) {
+        sugerenciaActual = {
+          tipo: "robar",
+          texto: "Roba la siguiente carta del mazo.",
+          motivo: "No hay movimientos directos entre columnas con la regla activa; sacar una carta del mazo abre nuevas opciones."
+        };
+      }
+
+      if (!sugerenciaActual) {
+        sugerenciaActual = {
+          tipo: "fin",
+          texto: "No quedan más jugadas sugeridas en esta mano. Pulsa 'Reiniciar mano'.",
+          motivo: "El mazo está vacío y no hay movimientos válidos restantes."
+        };
+      }
+
+      document.getElementById("txtSugerencia").textContent = sugerenciaActual.texto;
+      document.getElementById("txtPorQue").textContent = sugerenciaActual.motivo;
+      renderizar();
+    }
+
+    function robarCarta() {
+      limpiarError();
+      if (mazo.length === 0) {
+        mostrarError("Entrada inválida: el mazo ya no tiene cartas. No se da sugerencia.");
+        return;
+      }
+      descarte = mazo.shift();
+      movimientos++;
+      ultimaEntrada = `Robaste ${etiquetaCarta(descarte)} del mazo`;
+      calcularSugerencia();
+    }
+
+    function ejecutarMovimiento(origenIdx, destinoIdx) {
+      limpiarError();
+      if (origenIdx < 0 || origenIdx > 3 || destinoIdx < 0 || destinoIdx > 3) {
+        mostrarError("Entrada inválida: las columnas válidas van del 1 al 4. No se da sugerencia.");
+        return;
+      }
+      if (origenIdx === destinoIdx) {
+        mostrarError("Entrada inválida: la columna de origen y destino no pueden ser la misma.");
+        return;
+      }
+      if (cols[origenIdx].length === 0) {
+        mostrarError(`Entrada inválida: la columna ${origenIdx + 1} está vacía.`);
+        return;
+      }
+
+      const carta = cols[origenIdx][cols[origenIdx].length - 1];
+      if (puedeSubirAMeta(carta) && document.getElementById("reglaSolitario").value === "meta") {
+        cols[origenIdx].pop();
+        metas[carta.palo] = carta.valor;
+        movimientos++;
+        ultimaEntrada = `Subiste ${etiquetaCarta(carta)} desde columna ${origenIdx + 1} a la meta ${carta.palo}`;
+        colSeleccionada = null;
+        calcularSugerencia();
+        return;
+      }
+
+      if (!puedeApilarEnColumna(carta, cols[destinoIdx])) {
+        mostrarError(`Movimiento inválido: no puedes poner ${etiquetaCarta(carta)} sobre la columna ${destinoIdx + 1}.`);
+        return;
+      }
+
+      cols[origenIdx].pop();
+      cols[destinoIdx].push(carta);
+      movimientos++;
+      ultimaEntrada = `Moviste ${etiquetaCarta(carta)} de columna ${origenIdx + 1} a columna ${destinoIdx + 1}`;
+      colSeleccionada = null;
+      calcularSugerencia();
+    }
+
+    function aplicarSugerencia() {
+      if (!sugerenciaActual) return;
+      if (sugerenciaActual.tipo === "robar") {
+        robarCarta();
+      } else if (sugerenciaActual.tipo === "mover_col") {
+        ejecutarMovimiento(sugerenciaActual.origen, sugerenciaActual.destino);
+      } else if (sugerenciaActual.tipo === "meta_col") {
+        const carta = cols[sugerenciaActual.origen].pop();
+        metas[carta.palo] = carta.valor;
+        movimientos++;
+        ultimaEntrada = `Aplicaste sugerencia: subiste ${etiquetaCarta(carta)} a meta ${carta.palo}`;
+        calcularSugerencia();
+      } else if (sugerenciaActual.tipo === "meta_descarte" && descarte) {
+        metas[descarte.palo] = descarte.valor;
+        ultimaEntrada = `Aplicaste sugerencia: subiste ${etiquetaCarta(descarte)} desde descarte a meta ${descarte.palo}`;
+        descarte = null;
+        movimientos++;
+        calcularSugerencia();
+      }
+    }
+
+    function moverDesdeInputs() {
+      const oRaw = document.getElementById("inputOrigen").value.trim();
+      const dRaw = document.getElementById("inputDestino").value.trim();
+      if (!/^[1-4]$/.test(oRaw) || !/^[1-4]$/.test(dRaw)) {
+        mostrarError("Entrada inválida: escribe números de columna del 1 al 4 en origen y destino. No hay sugerencia.");
+        return;
+      }
+      ejecutarMovimiento(parseInt(oRaw, 10) - 1, parseInt(dRaw, 10) - 1);
+      document.getElementById("inputOrigen").value = "";
+      document.getElementById("inputDestino").value = "";
+    }
+
+    function clickColumna(idx) {
+      limpiarError();
+      if (colSeleccionada === null) {
+        if (cols[idx].length === 0) {
+          mostrarError(`Entrada inválida: la columna ${idx + 1} está vacía para seleccionar carta.`);
+          return;
+        }
+        colSeleccionada = idx;
+        renderizar();
+      } else {
+        ejecutarMovimiento(colSeleccionada, idx);
+      }
+    }
+
+    function renderizar() {
+      document.getElementById("movCount").textContent = movimientos;
+      document.getElementById("mazoRestante").textContent = mazo.length;
+      const totalMeta = Object.values(metas).reduce((a, b) => a + b, 0);
+      document.getElementById("metaCount").textContent = totalMeta;
+      document.getElementById("cartaRobadaBox").textContent =
+        "Descarte: " + (descarte ? etiquetaCarta(descarte) : "—");
+
+      const resumenCols = cols.map((c, i) => `C${i + 1}:[${c.map(etiquetaCarta).join(",") || "vacía"}]`).join(" ");
+      document.getElementById("txtEntrada").textContent = `${ultimaEntrada}. ${resumenCols}`;
+
+      const metasDiv = document.getElementById("metas");
+      metasDiv.innerHTML = "";
+      palos.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "hueco-meta";
+        div.innerHTML = `<span style="color:${p.color === "roja" ? "#ffccd5" : "#e2e8f0"}">${p.sim}</span><span>${metas[p.sim] || "—"}</span>`;
+        metasDiv.appendChild(div);
+      });
+
+      const colsDiv = document.getElementById("columnas");
+      colsDiv.innerHTML = "";
+      cols.forEach((cartas, idx) => {
+        const colEl = document.createElement("div");
+        let colClase = "columna";
+        if (sugerenciaActual && sugerenciaActual.tipo === "mover_col" && sugerenciaActual.destino === idx) {
+          colClase += " destino-sugerido";
+        }
+        colEl.className = colClase;
+        colEl.onclick = () => clickColumna(idx);
+
+        const titulo = document.createElement("div");
+        titulo.className = "col-titulo";
+        titulo.textContent = `Columna ${idx + 1}`;
+        colEl.appendChild(titulo);
+
+        cartas.forEach((carta, cIdx) => {
+          const cardEl = document.createElement("div");
+          let clases = `carta ${carta.color}`;
+          const esTope = cIdx === cartas.length - 1;
+          if (colSeleccionada === idx && esTope) clases += " seleccionada";
+          if (sugerenciaActual && sugerenciaActual.origen === idx && esTope) clases += " sugerida";
+          cardEl.className = clases;
+          cardEl.innerHTML = `<span>${etiquetaCarta(carta)}</span><span>${carta.palo}</span>`;
+          colEl.appendChild(cardEl);
+        });
+
+        colsDiv.appendChild(colEl);
+      });
+    }
+
+    reiniciarSolitario();
+  </script>
+</body>
+</html>
